@@ -29,6 +29,22 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(MacWindowPlacement.frame(in: display, restoring: saved), display)
   }
 
+  func testWindowExtendsTheBackdropIntoTheTitlebarAndKeepsTrafficLights() throws {
+    let window = try XCTUnwrap(NSApp.windows.compactMap { $0 as? MainFlutterWindow }.first)
+    let backdrop = try XCTUnwrap(window.contentView as? NSVisualEffectView)
+    let content = try XCTUnwrap(window.contentViewController?.children.first?.view)
+    backdrop.layoutSubtreeIfNeeded()
+
+    XCTAssertEqual(backdrop.blendingMode, .behindWindow)
+    XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+    XCTAssertTrue(window.titlebarAppearsTransparent)
+    XCTAssertEqual(window.titleVisibility, .hidden)
+    XCTAssertEqual(content.frame.maxY, window.contentLayoutRect.maxY, accuracy: 1)
+    for type: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
+      XCTAssertNotNil(window.standardWindowButton(type))
+    }
+  }
+
   func testNativeButtonSendsItsCurrentAction() throws {
     let view = MacGlassBarView(inline: false)
     var chosen: Int?
@@ -44,6 +60,25 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(follow.contentTintColor, .controlAccentColor)
     follow.performClick(nil)
     XCTAssertEqual(chosen, 1)
+  }
+
+  func testInlineGlassSupportsTextTabsAndIconOnlyActions() throws {
+    let view = MacGlassBarView(inline: true)
+    var selectedIndex: Int?
+    view.onAction = { selectedIndex = $0 }
+    view.update([
+      ["label": "动态", "selected": true, "enabled": true],
+      ["label": "编辑主页分类", "symbol": "slider.horizontal.3", "iconOnly": true, "enabled": true],
+    ])
+    let stack = try XCTUnwrap(view.contentView as? NSStackView)
+    let tab = try XCTUnwrap(stack.arrangedSubviews[0] as? NSButton)
+    let edit = try XCTUnwrap(stack.arrangedSubviews[1] as? NSButton)
+    XCTAssertEqual(tab.imagePosition, .noImage)
+    XCTAssertEqual(tab.contentTintColor, .controlAccentColor)
+    XCTAssertEqual(edit.imagePosition, .imageOnly)
+    XCTAssertEqual(edit.toolTip, "编辑主页分类")
+    edit.performClick(nil)
+    XCTAssertEqual(selectedIndex, 1)
   }
 
 }

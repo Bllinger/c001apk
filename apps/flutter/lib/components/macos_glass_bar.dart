@@ -7,27 +7,31 @@ import 'package:flutter/widgets.dart';
 class MacGlassAction {
   const MacGlassAction({
     required this.label,
-    required this.symbol,
     required this.onPressed,
+    this.symbol,
+    this.iconOnly = false,
     this.selected = false,
   });
 
   final String label;
-  final String symbol;
+  final String? symbol;
+  final bool iconOnly;
   final VoidCallback? onPressed;
   final bool selected;
 
-  ({String label, String symbol, bool selected, bool enabled}) get appearance =>
-      (
-        label: label,
-        symbol: symbol,
-        selected: selected,
-        enabled: onPressed != null,
-      );
+  ({String label, String? symbol, bool iconOnly, bool selected, bool enabled})
+      get appearance => (
+            label: label,
+            symbol: symbol,
+            iconOnly: iconOnly,
+            selected: selected,
+            enabled: onPressed != null,
+          );
 
   Map<String, Object> toMessage() => {
         'label': label,
-        'symbol': symbol,
+        if (symbol != null) 'symbol': symbol!,
+        'iconOnly': iconOnly,
         'selected': selected,
         'enabled': onPressed != null,
       };

@@ -47,6 +47,9 @@ class AdaptiveMainScaffold extends StatelessWidget {
           final useRail = wide && !floating;
           final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
           return Scaffold(
+            backgroundColor: nativeGlass && floating && selectedIndex == 0
+                ? Colors.transparent
+                : null,
             // Scaffold inserts a different element tree when extendBody changes.
             // Keep it enabled and reserve the standard bar with stable wrappers so
             // preference/width changes cannot unmount account pages or their scrolls.

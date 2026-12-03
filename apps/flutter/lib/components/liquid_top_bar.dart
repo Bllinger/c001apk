@@ -21,6 +21,7 @@ class LiquidTopBarScaffold extends StatelessWidget {
     this.overlayBody = true,
     this.titleSpacing,
     this.glassTitle,
+    this.macGlassTitle,
     this.compactTitle = false,
     this.floatWithoutGlass = false,
     this.glassActions,
@@ -30,6 +31,7 @@ class LiquidTopBarScaffold extends StatelessWidget {
 
   /// Root pages opt in without changing the body element's position.
   final WidgetBuilder? glassTitle;
+  final Widget Function(BuildContext context, double height)? macGlassTitle;
   final List<Widget> Function(BuildContext context)? glassActions;
   final bool compactTitle, floatWithoutGlass;
   final VoidCallback? onSearch;
@@ -53,13 +55,16 @@ class LiquidTopBarScaffold extends StatelessWidget {
               ? math.max(64.0, media.textScaler.scale(20) + 16)
               : kToolbarHeight;
           final inset = media.padding.top + height;
-          final overlay = glass && overlayBody;
+          final nativeGlass = MacGlassBar.supported && GStorage.liquidGlass;
+          final nativeToolbar = glass && nativeGlass && macGlassTitle != null;
+          final overlay = glass && overlayBody && !nativeToolbar;
           final search = IconButton(
             onPressed: onSearch,
             icon: const Icon(Icons.search),
             tooltip: '搜索',
           );
           return Scaffold(
+            backgroundColor: nativeToolbar ? Colors.transparent : null,
             extendBodyBehindAppBar: true,
             appBar: AppBar(
               automaticallyImplyLeading: false,
@@ -96,13 +101,14 @@ class LiquidTopBarScaffold extends StatelessWidget {
                                     child: SizedBox(
                                       key: const ValueKey('glass-top-title'),
                                       height: height - 16,
-                                      child: glassTitle!(context),
+                                      child: nativeToolbar
+                                          ? macGlassTitle!(context, height - 16)
+                                          : glassTitle!(context),
                                     )),
                               ),
                               if (onSearch != null) ...[
                                 const SizedBox(width: 10),
-                                if (MacGlassBar.supported &&
-                                    GStorage.liquidGlass)
+                                if (nativeGlass)
                                   MacGlassBar(
                                     key: const ValueKey('glass-search'),
                                     width: 108,
@@ -144,7 +150,12 @@ class LiquidTopBarScaffold extends StatelessWidget {
                 data: media.copyWith(
                   padding: media.padding.copyWith(top: overlay ? inset : 0),
                 ),
-                child: body,
+                child: ColoredBox(
+                  color: nativeToolbar
+                      ? Theme.of(context).scaffoldBackgroundColor
+                      : Colors.transparent,
+                  child: body,
+                ),
               ),
             ),
           );

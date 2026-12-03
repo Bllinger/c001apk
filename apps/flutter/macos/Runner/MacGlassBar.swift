@@ -79,7 +79,6 @@ final class MacGlassBarView: NSGlassEffectView {
         button = NSButton(title: "", target: self, action: #selector(activate(_:)))
         button.tag = index
         button.isBordered = false
-        button.imagePosition = inline ? .imageLeading : .imageAbove
         button.font = .systemFont(ofSize: inline ? 13 : 11, weight: .medium)
         buttons.append(button)
         stack.addArrangedSubview(button)
@@ -89,15 +88,24 @@ final class MacGlassBarView: NSGlassEffectView {
 
       let label = action["label"] as? String ?? ""
       let selected = action["selected"] as? Bool ?? false
+      let symbol = action["symbol"] as? String
+      let iconOnly = action["iconOnly"] as? Bool ?? false
       button.title = label
       button.toolTip = label
       button.isEnabled = action["enabled"] as? Bool ?? false
       button.contentTintColor = selected ? .controlAccentColor : .labelColor
       button.setAccessibilityLabel(label)
       button.setAccessibilitySelected(selected)
-      if let symbol = action["symbol"] as? String {
-        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+      button.image = symbol.flatMap {
+        NSImage(systemSymbolName: $0, accessibilityDescription: nil)?
           .withSymbolConfiguration(.init(pointSize: inline ? 14 : 17, weight: .medium))
+      }
+      button.imagePosition = button.image == nil
+        ? .noImage
+        : (iconOnly ? .imageOnly : (inline ? .imageLeading : .imageAbove))
+      if inline && symbol == nil {
+        button.bezelStyle = .accessoryBarAction
+        button.isBordered = selected
       }
     }
   }

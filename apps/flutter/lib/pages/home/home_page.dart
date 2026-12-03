@@ -1,7 +1,8 @@
 // ignore_for_file: constant_identifier_names
 
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,7 @@ import '../../components/mouse_drag_scroll.dart';
 import '../../components/feed_navigation.dart';
 import '../../components/liquid_top_bar.dart';
 import '../../components/liquid_navigation_bar.dart';
+import '../../components/macos_glass_bar.dart';
 import '../../utils/storage_util.dart';
 import '../../constants/home_tab.dart';
 import 'home_tabs_page.dart';
@@ -106,6 +108,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _pageScrollController.setIndex(_tabTypes[index].index);
   }
 
+  void _selectCategory(int index) {
+    if (_tabController.index == index) {
+      scrollToTop(index);
+    } else {
+      _tabController.animateTo(index);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -149,17 +159,48 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             tooltip: '编辑主页分类',
             icon: const Icon(Icons.tune))
       ],
-      glassActions: (_) => [
+      glassActions: (context) => [
         const SizedBox(width: 8),
-        LiquidGlassButton(
-            level: GStorage.liquidGlassLevel,
-            enabled: GStorage.liquidGlass,
-            tooltip: '编辑主页分类',
-            height: 48,
+        if (MacGlassBar.supported && GStorage.liquidGlass)
+          MacGlassBar(
             width: 48,
-            onPressed: _editTabs,
-            child: const Icon(Icons.tune)),
+            height: math.max(48.0, MediaQuery.textScalerOf(context).scale(20)),
+            inline: true,
+            actions: [
+              MacGlassAction(
+                label: '编辑主页分类',
+                symbol: 'slider.horizontal.3',
+                iconOnly: true,
+                onPressed: _editTabs,
+              ),
+            ],
+          )
+        else
+          LiquidGlassButton(
+              level: GStorage.liquidGlassLevel,
+              enabled: GStorage.liquidGlass,
+              tooltip: '编辑主页分类',
+              height: 48,
+              width: 48,
+              onPressed: _editTabs,
+              child: const Icon(Icons.tune)),
       ],
+      macGlassTitle: (context, height) => AnimatedBuilder(
+        animation: _tabController,
+        builder: (context, _) => MacGlassBar(
+          width: _tabTypes.length * 42.0 + 14,
+          height: height,
+          inline: true,
+          actions: [
+            for (final (index, tab) in _tabTypes.indexed)
+              MacGlassAction(
+                label: tab.label,
+                selected: _tabController.index == index,
+                onPressed: () => _selectCategory(index),
+              ),
+          ],
+        ),
+      ),
       glassTitle: (context) => SizedBox(
           width: _tabTypes.length *
                   (MediaQuery.textScalerOf(context).scale(14) * 2 + 28) +
@@ -171,13 +212,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               selectedIndex: _tabController.index,
               labels: _tabTypes.map((type) => type.label).toList(),
               level: GStorage.liquidGlassLevel,
-              onDestinationSelected: (index) {
-                if (_tabController.index == index) {
-                  scrollToTop(index);
-                } else {
-                  _tabController.animateTo(index);
-                }
-              },
+              onDestinationSelected: _selectCategory,
             ),
           )),
       title: MouseDragScroll(

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:c001apk_flutter/components/adaptive_main_scaffold.dart';
 import 'package:c001apk_flutter/components/liquid_navigation_bar.dart';
+import 'package:c001apk_flutter/components/liquid_top_bar.dart';
 import 'package:c001apk_flutter/components/macos_glass_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:c001apk_flutter/constants/liquid_glass_level.dart';
@@ -119,6 +120,46 @@ void main() {
       expect(mask, findsOneWidget);
       expect(tester.widget<ClipRRect>(mask).borderRadius,
           BorderRadius.circular(height / 2));
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets(
+      'Mac glass toolbar stays above its scrolling content at both widths',
+      (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const bridge = MethodChannel('app.awavenue.c001apk/macos_glass');
+    messenger.setMockMethodCallHandler(
+        SystemChannels.platform_views, (_) async => null);
+    messenger.setMockMethodCallHandler(bridge, (_) async => null);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const bodyKey = ValueKey('scrolling-body');
+    for (final width in [400.0, 1100.0]) {
+      await tester.binding.setSurfaceSize(Size(width, 800));
+      await tester.pumpWidget(MaterialApp(
+        home: LiquidTopBarScaffold(
+          title: const Text('分类'),
+          glassTitle: (_) => const Text('分类'),
+          macGlassTitle: (_, height) => MacGlassBar(
+              width: 240, height: height, inline: true, actions: const []),
+          onSearch: () {},
+          body: const SizedBox(key: bodyKey, height: 600, width: 380),
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      final search = find.byKey(const ValueKey('glass-search'));
+      final tabs = find.descendant(
+        of: find.byKey(const ValueKey('glass-top-title')),
+        matching: find.byType(AppKitView),
+      );
+      expect(tabs, findsOneWidget);
+      expect(tester.getCenter(tabs).dy, tester.getCenter(search).dy);
+      expect(tester.getRect(find.byKey(bodyKey)).top,
+          greaterThanOrEqualTo(tester.getRect(tabs).bottom));
+      expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+          Colors.transparent);
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

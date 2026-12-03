@@ -53,7 +53,12 @@ void main() async {
         nativeState: File('${support.path}/window_state'))
       ..attach();
     unawaited(_applyMinimumWindowSize());
-  } else if (Platform.isLinux || Platform.isMacOS) {
+  } else if (Platform.isMacOS) {
+    // AppKit restores this window's outer frame before the Flutter view starts.
+    // Keep the plugin for the existing desktop keyboard and window actions.
+    await windowManager.ensureInitialized();
+    await windowManager.show();
+  } else if (Platform.isLinux) {
     await windowManager.ensureInitialized();
     final windowMemory =
         desktopWindowMemory = DesktopWindowMemory(GStorage.settings);
@@ -62,8 +67,7 @@ void main() async {
       minimumSize: _minimumWindowSize(bounds),
       size: bounds.size,
       skipTaskbar: false,
-      titleBarStyle:
-          Platform.isMacOS ? TitleBarStyle.hidden : TitleBarStyle.normal,
+      titleBarStyle: TitleBarStyle.normal,
     );
     await windowManager.waitUntilReadyToShow(windowOptions);
     await windowManager.setPosition(bounds.topLeft);

@@ -414,18 +414,19 @@ class _SettingsDetailPageState extends State<SettingsDetailPage> {
           ],
         SettingsSection.storage => [
             ExpressiveListSection(children: [
-              ValueListenableBuilder(
-                valueListenable: GStorage.settings
-                    .listenable(keys: [UpdatePreferences.enabledKey]),
-                builder: (context, _, __) => SwitchListTile(
-                  secondary: const Icon(Icons.update),
-                  title: const Text('自动检查 c001apk 更新'),
-                  subtitle: const Text('每次启动时检查一次最新正式版本'),
-                  value: UpdatePreferences(GStorage.settings).enabled,
-                  onChanged: (value) =>
-                      UpdatePreferences(GStorage.settings).setEnabled(value),
+              if (!Platform.isMacOS)
+                ValueListenableBuilder(
+                  valueListenable: GStorage.settings
+                      .listenable(keys: [UpdatePreferences.enabledKey]),
+                  builder: (context, _, __) => SwitchListTile(
+                    secondary: const Icon(Icons.update),
+                    title: const Text('自动检查 c001apk 更新'),
+                    subtitle: const Text('每次启动时检查一次最新正式版本'),
+                    value: UpdatePreferences(GStorage.settings).enabled,
+                    onChanged: (value) =>
+                        UpdatePreferences(GStorage.settings).setEnabled(value),
+                  ),
                 ),
-              ),
               const UpdateCheckTile(),
               if (AppAnnouncements.service != null)
                 AnnouncementAutoCheckTile(service: AppAnnouncements.service!),

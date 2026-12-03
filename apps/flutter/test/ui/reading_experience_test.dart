@@ -203,4 +203,32 @@ void main() {
     expect(find.text('动态 1').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Mac opens a post in place at phone width and keeps it on resize',
+      (tester) async {
+    await open(tester, width: 440);
+    final detail = find.byKey(const ValueKey('detail-0'));
+    expect(tester.getSize(detail).width, 440);
+    expect(find.text('动态 1').hitTestable(), findsNothing);
+    final body = find.descendant(of: detail, matching: find.byType(ListView));
+    await tester.drag(body, const Offset(0, -420));
+    await tester.pumpAndSettle();
+    final scroll = tester
+        .state<ScrollableState>(
+            find.descendant(of: body, matching: find.byType(Scrollable)))
+        .position;
+    final offset = scroll.pixels;
+    expect(offset, greaterThan(0));
+
+    tester.view.physicalSize = const Size(1320, 900);
+    await tester.pumpAndSettle();
+    expect(find.text('动态 1').hitTestable(), findsOneWidget);
+    tester.view.physicalSize = const Size(440, 900);
+    await tester.pumpAndSettle();
+    expect(scroll.pixels, closeTo(offset, 1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('动态 1').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

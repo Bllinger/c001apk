@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../utils/storage_util.dart';
 import '../utils/extensions.dart';
 import 'basic_glass.dart';
+import 'macos_glass_bar.dart';
 export 'basic_glass.dart' show LiquidGlassButton;
 
 /// Root toolbar surfaces share the navigation glass preference and optics.
@@ -100,17 +101,33 @@ class LiquidTopBarScaffold extends StatelessWidget {
                               ),
                               if (onSearch != null) ...[
                                 const SizedBox(width: 10),
-                                LiquidGlassButton(
-                                  key: const ValueKey('glass-search'),
-                                  level: GStorage.liquidGlassLevel,
-                                  enabled: GStorage.liquidGlass,
-                                  tooltip: '搜索',
-                                  height: height - 16,
-                                  width: height - 16,
-                                  onPressed: onSearch!,
-                                  child:
-                                      const Center(child: Icon(Icons.search)),
-                                ),
+                                if (MacGlassBar.supported &&
+                                    GStorage.liquidGlass)
+                                  MacGlassBar(
+                                    key: const ValueKey('glass-search'),
+                                    width: 108,
+                                    height: height - 16,
+                                    inline: true,
+                                    actions: [
+                                      MacGlassAction(
+                                        label: '搜索酷安',
+                                        symbol: 'magnifyingglass',
+                                        onPressed: onSearch,
+                                      )
+                                    ],
+                                  )
+                                else
+                                  LiquidGlassButton(
+                                    key: const ValueKey('glass-search'),
+                                    level: GStorage.liquidGlassLevel,
+                                    enabled: GStorage.liquidGlass,
+                                    tooltip: '搜索',
+                                    height: height - 16,
+                                    width: height - 16,
+                                    onPressed: onSearch!,
+                                    child:
+                                        const Center(child: Icon(Icons.search)),
+                                  ),
                               ],
                               if (glassActions != null)
                                 ...glassActions!(context),

@@ -234,6 +234,27 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('Mac version check opens the fork tags', (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final opened = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') {
+        opened.add((call.arguments as Map)['url'] as String);
+      }
+      return true;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const GetMaterialApp(
+        home: SettingsDetailPage(section: SettingsSection.storage)));
+    await tester.pumpAndSettle();
+    expect(find.text('自动检查 c001apk 更新'), findsNothing);
+    await tester.tap(find.text('查看 Mac 版标签'));
+    await tester.pumpAndSettle();
+    expect(opened, ['https://github.com/Bllinger/c001apk/tags']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, skip: !Platform.isMacOS);
+
   testWidgets('automatic update switch works on desktop independently',
       (tester) async {
     await tester.pumpWidget(const GetMaterialApp(
@@ -249,7 +270,7 @@ void main() {
     expect(GStorage.checkUpdate, true);
     expect(find.text('检查更新'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-  });
+  }, skip: Platform.isMacOS);
 
   for (final action in UpdateAction.values) {
     testWidgets('update dialog returns ${action.name} on a narrow enlarged UI',

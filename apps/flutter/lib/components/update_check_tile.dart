@@ -51,6 +51,13 @@ class AppUpdates {
       {bool automatic = false,
       UpdateService? updateService,
       OnboardingState? onboarding}) async {
+    // This branch advances independently from the upstream mobile releases.
+    if (Platform.isMacOS && updateService == null) {
+      if (!automatic) {
+        await _open(context, Uri.https('github.com', '/Bllinger/c001apk/tags'));
+      }
+      return;
+    }
     final pending = _active;
     if (pending != null) {
       if (automatic) return;
@@ -168,8 +175,12 @@ class _UpdateCheckTileState extends State<UpdateCheckTile> {
   @override
   Widget build(BuildContext context) => ListTile(
       leading: const Icon(Icons.system_update_alt),
-      title: Text(_checking ? '正在检查更新…' : '检查更新'),
-      subtitle: const Text('查看 c001apk 的最新正式版本'),
+      title: Text(Platform.isMacOS && widget.service == null
+          ? '查看 Mac 版标签'
+          : (_checking ? '正在检查更新…' : '检查更新')),
+      subtitle: Text(Platform.isMacOS && widget.service == null
+          ? '前往 Bllinger/c001apk 查看 Mac 版版本记录'
+          : '查看 c001apk 的最新正式版本'),
       trailing: _checking
           ? const SizedBox(
               width: 20,

@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../utils/storage_util.dart';
 import 'expressive_navigation_bar.dart';
 import 'liquid_navigation_bar.dart';
+import 'macos_glass_bar.dart';
 
 /// The page subtree stays in the same slot when navigation style or width changes.
 class AdaptiveMainScaffold extends StatelessWidget {
@@ -39,6 +40,7 @@ class AdaptiveMainScaffold extends StatelessWidget {
               constraints.maxWidth - MediaQuery.paddingOf(context).horizontal >=
                   600;
           final floating = GStorage.floatingNavigation;
+          final nativeGlass = MacGlassBar.supported && GStorage.liquidGlass;
           // Three destinations do not justify a full-height column. Floating
           // navigation stays a compact bottom capsule on every width; only the
           // standard style uses a rail on wide windows.
@@ -124,35 +126,72 @@ class AdaptiveMainScaffold extends StatelessWidget {
                 : floating
                     ? _HidingNavigation(
                         hidden: navigationHidden,
+                        hideImmediately: nativeGlass,
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           heightFactor: 1,
-                          child: SizedBox(
-                            // Slightly narrower than the phone capsule; the
-                            // bar keeps its 20dp side insets inside.
-                            width: wide ? 272 : null,
-                            child: LiquidNavigationBar(
-                              selectedIndex: selectedIndex,
-                              onDestinationSelected: onDestinationSelected,
-                              refract: GStorage.liquidGlass,
-                              level: GStorage.liquidGlassLevel,
-                            ),
-                          ),
+                          child: nativeGlass
+                              ? _macNavigation(wide)
+                              : SizedBox(
+                                  // Slightly narrower than the phone capsule; the
+                                  // bar keeps its 20dp side insets inside.
+                                  width: wide ? 272 : null,
+                                  child: LiquidNavigationBar(
+                                    selectedIndex: selectedIndex,
+                                    onDestinationSelected:
+                                        onDestinationSelected,
+                                    refract: GStorage.liquidGlass,
+                                    level: GStorage.liquidGlassLevel,
+                                  ),
+                                ),
                         ),
                       )
-                    : ExpressiveNavigationBar(
-                        selectedIndex: selectedIndex,
-                        onDestinationSelected: onDestinationSelected,
+                    : _HidingNavigation(
+                        hidden: MacGlassBar.supported ? navigationHidden : null,
+                        hideImmediately: true,
+                        child: ExpressiveNavigationBar(
+                          selectedIndex: selectedIndex,
+                          onDestinationSelected: onDestinationSelected,
+                        ),
                       ),
           );
         }),
       );
+
+  Widget _macNavigation(bool wide) {
+    const destinations = [
+      ('首页', 'house'),
+      ('关注', 'person.2'),
+      ('我的', 'person.crop.circle'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: MacGlassBar(
+        width: wide ? 272 : 360,
+        height: 56,
+        actions: [
+          for (final (index, (label, symbol)) in destinations.indexed)
+            MacGlassAction(
+              label: label,
+              symbol: symbol,
+              selected: selectedIndex == index,
+              onPressed: () => onDestinationSelected(index),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _HidingNavigation extends StatelessWidget {
-  const _HidingNavigation({required this.hidden, required this.child});
+  const _HidingNavigation({
+    required this.hidden,
+    required this.child,
+    required this.hideImmediately,
+  });
   final ValueListenable<bool>? hidden;
   final Widget child;
+  final bool hideImmediately;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +201,9 @@ class _HidingNavigation extends StatelessWidget {
       valueListenable: listenable,
       child: child,
       builder: (context, hide, child) {
+        // AppKit views have their own compositing layer. Remove the native bar
+        // before presenting the native reading toolbar in the same slot.
+        if (hideImmediately) return hide ? const SizedBox.shrink() : child!;
         final duration = MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 280);

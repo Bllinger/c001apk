@@ -73,6 +73,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Mac reading replaces navigation even with floating controls off',
+      (tester) async {
+    final reading = ValueNotifier(false);
+    addTearDown(reading.dispose);
+    await tester.runAsync(
+        () => GStorage.settings.put(SettingsBoxKey.floatingNavigation, false));
+    await mount(tester, width: 440, navigationHidden: reading);
+    expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
+    reading.value = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsNothing);
+    reading.value = false;
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('Android floats over real content and reserves the bottom once',
       (tester) async {
     await mount(tester);

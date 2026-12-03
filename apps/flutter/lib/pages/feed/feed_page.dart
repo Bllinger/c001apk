@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:get/get_navigation/src/dialog/dialog_route.dart';
 
 import '../../components/cards/feed_reply_card.dart';
@@ -21,6 +22,7 @@ import '../../logic/model/feed_article/feed_article.dart';
 import '../../components/feed_article_body.dart';
 import '../../components/reading_presentation.dart';
 import '../../components/reading_support.dart';
+import '../../components/macos_glass_bar.dart';
 import '../../components/adaptive_reading_pane.dart' show ReadingPaneControls;
 import '../../components/footer.dart';
 import '../../components/sliver_pinned_box_adapter.dart';
@@ -418,6 +420,7 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
     }
     return SliverPinnedBoxAdapter(
       child: Container(
+        key: _commentsKey,
         color: Theme.of(context).colorScheme.surface,
         padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
         child: Row(
@@ -433,6 +436,13 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
                 onSelected: _changeReplySort,
               ),
             ),
+            if (MacGlassBar.supported && GlobalData().isLogin)
+              IconButton(
+                tooltip: '回复',
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => _onReply(ReplyType.feed, _feedController.id,
+                    _feedController.feedUsername, null),
+              ),
           ],
         ),
       ),
@@ -754,7 +764,7 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
 
   Widget _buildActionBar(Datum data) {
     final liked = data.userAction?.like == 1;
-    return ReadingActionBar(actions: [
+    final actions = [
       ReadingAction(
         icon: liked ? Icons.thumb_up : Icons.thumb_up_alt_outlined,
         label: liked ? '取消点赞' : '点赞',
@@ -785,7 +795,33 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
         label: '分享',
         onPressed: () => _share(data),
       ),
-    ]);
+    ];
+    if (!MacGlassBar.supported) return ReadingActionBar(actions: actions);
+    const symbols = ['hand.thumbsup', 'bubble', 'star', 'square.and.arrow.up'];
+    return ValueListenableBuilder(
+      valueListenable: GStorage.settings.listenable(keys: [
+        SettingsBoxKey.floatingNavigation,
+        SettingsBoxKey.liquidGlass,
+      ]),
+      builder: (context, _, __) {
+        if (!GStorage.floatingNavigation || !GStorage.liquidGlass) {
+          return ReadingActionBar(actions: actions);
+        }
+        return MacGlassBar(
+          width: 336,
+          height: 56,
+          actions: [
+            for (final (index, action) in actions.indexed)
+              MacGlassAction(
+                label: action.label,
+                symbol: symbols[index],
+                selected: action.selected,
+                onPressed: action.onPressed,
+              ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -821,13 +857,14 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
 
   Widget _buildReadingScreen(BuildContext context) {
     final wide = ReadingPresentation.of(context);
+    final showReadingBar = wide || MacGlassBar.supported;
     final controls = ReadingPaneControls.maybeOf(context);
     _updateSupplement(context);
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       floatingActionButtonLocation:
-          wide ? FloatingActionButtonLocation.centerFloat : null,
-      floatingActionButton: wide
+          showReadingBar ? FloatingActionButtonLocation.centerFloat : null,
+      floatingActionButton: showReadingBar
           ? Obx(() => _feedController.feedState.value is Success
               ? _buildActionBar((_feedController.feedState.value as Success)
                   .response as Datum)
@@ -1041,7 +1078,7 @@ class _FeedPageState extends State<FeedPage> with TickerProviderStateMixin {
                     _buildPinWidget(context),
                     _buildFeedReply(_feedController.loadingState.value),
                     // Room for the floating reading toolbar.
-                    if (wide)
+                    if (showReadingBar)
                       const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
                 ),

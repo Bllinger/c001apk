@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'feed_navigation.dart';
@@ -42,7 +43,7 @@ class AdaptiveReadingPaneState extends State<AdaptiveReadingPane> {
   String? _selectedId;
   LocalHistoryEntry? _history;
   bool _disposing = false;
-  bool _canSplit = false;
+  bool _canOpenInline = false;
   bool _sidebarVisible = true;
   final _trail = <String>[];
   final _details = <String, Widget>{};
@@ -170,7 +171,9 @@ class AdaptiveReadingPaneState extends State<AdaptiveReadingPane> {
   }
 
   bool _open(String id) {
-    if (!_canSplit || ModalRoute.of(context)?.isCurrent != true) return false;
+    if (!_canOpenInline || ModalRoute.of(context)?.isCurrent != true) {
+      return false;
+    }
     if (_selectedId == id) return true;
     _navigationHistory?.cancelRestore();
     _navigationHistory?.discardForward();
@@ -245,8 +248,10 @@ class AdaptiveReadingPaneState extends State<AdaptiveReadingPane> {
                 media.size.shortestSide < 600
             ? double.infinity
             : 720.0;
-        _canSplit = widget.mode != ReadingMode.disabled &&
-            size.width >= minimumWidth * scale;
+        final macWindow =
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+        _canOpenInline = widget.mode != ReadingMode.disabled &&
+            (macWindow || size.width >= minimumWidth * scale);
         final reading = _selectedId != null;
         _publishReading(reading);
         final geometry = ReadingGeometry.compute(

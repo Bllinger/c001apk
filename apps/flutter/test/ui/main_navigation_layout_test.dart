@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:c001apk_flutter/components/adaptive_main_scaffold.dart';
 import 'package:c001apk_flutter/components/liquid_navigation_bar.dart';
+import 'package:c001apk_flutter/components/macos_glass_bar.dart';
+import 'package:flutter/services.dart';
 import 'package:c001apk_flutter/constants/liquid_glass_level.dart';
 import 'package:c001apk_flutter/components/common_body.dart';
 import 'package:c001apk_flutter/components/adaptive_card_list.dart';
@@ -72,6 +74,55 @@ void main() {
     ));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('category labels center vertically in the toolbar capsule',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 202,
+          height: 48,
+          child: LiquidNavigationBar.tabs(
+            selectedIndex: 0,
+            labels: const ['动态', '热门', '话题', '数码', '酷图'],
+            onDestinationSelected: (_) {},
+          ),
+        ),
+      ),
+    ));
+    final capsule = find.byKey(const ValueKey('liquid-tabs-surface'));
+    final selected = find.widgetWithText(TextButton, '动态');
+    final label = find.text('动态');
+    expect(tester.getCenter(selected).dy, tester.getCenter(capsule).dy);
+    expect(tester.getCenter(label).dy, tester.getCenter(capsule).dy);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('Mac native glass platform view uses the capsule outline',
+      (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const bridge = MethodChannel('app.awavenue.c001apk/macos_glass');
+    messenger.setMockMethodCallHandler(
+        SystemChannels.platform_views, (_) async => null);
+    messenger.setMockMethodCallHandler(bridge, (_) async => null);
+
+    for (final (width, height) in [(108.0, 48.0), (360.0, 56.0)]) {
+      await tester.pumpWidget(MaterialApp(
+        home: Center(
+          child: MacGlassBar(actions: const [], width: width, height: height),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final platformView = find.byType(AppKitView);
+      expect(platformView, findsOneWidget);
+      final mask =
+          find.ancestor(of: platformView, matching: find.byType(ClipRRect));
+      expect(mask, findsOneWidget);
+      expect(tester.widget<ClipRRect>(mask).borderRadius,
+          BorderRadius.circular(height / 2));
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('Mac reading replaces navigation even with floating controls off',
       (tester) async {

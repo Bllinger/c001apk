@@ -129,11 +129,15 @@ class _MacGlassBarState extends State<MacGlassBar> {
       width: widget.width,
       height: widget.height,
       child: _visible
-          ? AppKitView(
-              viewType: _viewType,
-              creationParams: {'inline': widget.inline, 'actions': _actions},
-              creationParamsCodec: const StandardMessageCodec(),
-              onPlatformViewCreated: _onCreated,
+          ? ClipRRect(
+              // The compositor needs the same outline as NSGlassEffectView.
+              borderRadius: BorderRadius.circular(widget.height / 2),
+              child: AppKitView(
+                viewType: _viewType,
+                creationParams: {'inline': widget.inline, 'actions': _actions},
+                creationParamsCodec: const StandardMessageCodec(),
+                onPlatformViewCreated: _onCreated,
+              ),
             )
           : null,
     );

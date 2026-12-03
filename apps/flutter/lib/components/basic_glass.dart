@@ -235,6 +235,9 @@ class _BasicNavigationState extends State<LiquidNavigationBar> {
                 final height = widget.tabs
                     ? math.max(48.0, textHeight + 24)
                     : math.max(64.0, textHeight + 40);
+                final alignment = widget.tabs
+                    ? Alignment.center
+                    : AlignmentDirectional.topStart;
                 final length = _vertical ? bounds.maxHeight : bounds.maxWidth;
                 final selected = (_dragIndex ?? widget.selectedIndex)
                     .clamp(0, widget.labels.length - 1);
@@ -291,7 +294,7 @@ class _BasicNavigationState extends State<LiquidNavigationBar> {
                                 },
                           child: SizedBox(
                               height: _vertical ? length : height,
-                              child: Stack(children: [
+                              child: Stack(alignment: alignment, children: [
                                 Positioned.fill(
                                     child: IgnorePointer(
                                         child: GlassSurface.navigationBase(

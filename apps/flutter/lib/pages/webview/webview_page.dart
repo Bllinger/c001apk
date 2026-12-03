@@ -45,6 +45,7 @@ class _WebviewPageState extends State<WebviewPage> {
   final bool _isLogin = Get.parameters['isLogin'] == '1';
   final _titleStream = StreamController<String?>();
   final _progressStream = StreamController<double>();
+  final _linkPrompts = GlobalKey<ScaffoldMessengerState>();
 
   InAppWebViewController? _webViewController;
   late Future<void> _cookiesReady;
@@ -142,7 +143,12 @@ class _WebviewPageState extends State<WebviewPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ScaffoldMessenger(
+        key: _linkPrompts,
+        child: _buildPage(context),
+      );
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: StreamBuilder(
@@ -268,18 +274,21 @@ class _WebviewPageState extends State<WebviewPage> {
               },
               onCloseWindow: (controller) => Get.back(),
               shouldOverrideUrlLoading: (controller, navigationAction) async {
-                var url = navigationAction.request.url!.toString();
+                final url = navigationAction.request.url!.toString();
 
                 if (!url.startsWith('http')) {
-                  var snackBar = SnackBar(
-                    content: const Text('当前网页将要打开外部链接，是否打开'),
-                    showCloseIcon: true,
-                    action: SnackBarAction(
-                      label: '打开',
-                      onPressed: () => Utils.launchURL(url),
-                    ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(snackBar);
+                  if (mounted && ModalRoute.isCurrentOf(context) != false) {
+                    _linkPrompts.currentState
+                      ?..removeCurrentSnackBar()
+                      ..showSnackBar(SnackBar(
+                        content: const Text('当前网页将要打开外部链接，是否打开'),
+                        showCloseIcon: true,
+                        action: SnackBarAction(
+                          label: '打开',
+                          onPressed: () => Utils.launchURL(url),
+                        ),
+                      ));
+                  }
                   return NavigationActionPolicy.CANCEL;
                 }
 

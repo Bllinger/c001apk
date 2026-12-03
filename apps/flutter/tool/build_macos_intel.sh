@@ -22,7 +22,7 @@ app="$PWD/build/macos/Build/Products/Release/c001apk.app"
 [[ -x "$app/Contents/MacOS/c001apk" ]]
 while IFS= read -r -d '' candidate; do
   if /usr/bin/file -b "$candidate" | /usr/bin/grep -q 'Mach-O'; then
-    /usr/bin/lipo -verify_arch x86_64 "$candidate"
+    /usr/bin/lipo "$candidate" -verify_arch x86_64
   fi
 done < <(/usr/bin/find "$app/Contents" -type f -print0)
 /usr/bin/codesign --verify --deep --strict "$app"

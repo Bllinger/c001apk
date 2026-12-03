@@ -2,7 +2,6 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -152,6 +151,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     // Reparent the keyed body so the original controllers and scroll positions
     // survive removing the home toolbar from the reading supplement.
     if (FeedNavigation.compactOf(context)) return Material(child: body);
+    void openSearch() => Get.toNamed('/search');
+
     return LiquidTopBarScaffold(
       actions: [
         IconButton(
@@ -159,36 +160,21 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             tooltip: '编辑主页分类',
             icon: const Icon(Icons.tune))
       ],
-      glassActions: (context) => [
+      glassActions: (_) => [
         const SizedBox(width: 8),
-        if (MacGlassBar.supported && GStorage.liquidGlass)
-          MacGlassBar(
+        LiquidGlassButton(
+            level: GStorage.liquidGlassLevel,
+            enabled: GStorage.liquidGlass,
+            tooltip: '编辑主页分类',
+            height: 48,
             width: 48,
-            height: math.max(48.0, MediaQuery.textScalerOf(context).scale(20)),
-            inline: true,
-            actions: [
-              MacGlassAction(
-                label: '编辑主页分类',
-                symbol: 'slider.horizontal.3',
-                iconOnly: true,
-                onPressed: _editTabs,
-              ),
-            ],
-          )
-        else
-          LiquidGlassButton(
-              level: GStorage.liquidGlassLevel,
-              enabled: GStorage.liquidGlass,
-              tooltip: '编辑主页分类',
-              height: 48,
-              width: 48,
-              onPressed: _editTabs,
-              child: const Icon(Icons.tune)),
+            onPressed: _editTabs,
+            child: const Icon(Icons.tune)),
       ],
-      macGlassTitle: (context, height) => AnimatedBuilder(
+      macGlassToolbar: (context, height) => AnimatedBuilder(
         animation: _tabController,
         builder: (context, _) => MacGlassBar(
-          width: _tabTypes.length * 42.0 + 14,
+          width: (_tabTypes.length + 2) * 52.0 + 14,
           height: height,
           inline: true,
           actions: [
@@ -198,6 +184,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 selected: _tabController.index == index,
                 onPressed: () => _selectCategory(index),
               ),
+            MacGlassAction(
+              label: '搜索',
+              symbol: 'magnifyingglass',
+              onPressed: openSearch,
+            ),
+            MacGlassAction(
+              label: '编辑主页分类',
+              symbol: 'slider.horizontal.3',
+              iconOnly: true,
+              onPressed: _editTabs,
+            ),
           ],
         ),
       ),
@@ -233,7 +230,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           },
         ),
       ),
-      onSearch: () => Get.toNamed('/search'),
+      onSearch: openSearch,
       body: body,
     );
   }

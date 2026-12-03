@@ -103,10 +103,6 @@ final class MacGlassBarView: NSGlassEffectView {
       button.imagePosition = button.image == nil
         ? .noImage
         : (iconOnly ? .imageOnly : (inline ? .imageLeading : .imageAbove))
-      if inline && symbol == nil {
-        button.bezelStyle = .accessoryBarAction
-        button.isBordered = selected
-      }
     }
   }
 

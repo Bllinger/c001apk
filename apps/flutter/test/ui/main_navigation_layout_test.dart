@@ -125,8 +125,7 @@ void main() {
     await tester.pumpAndSettle();
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets(
-      'Mac glass toolbar stays above its scrolling content at both widths',
+  testWidgets('Mac glass toolbar floats over the feed at both widths',
       (tester) async {
     final messenger = tester.binding.defaultBinaryMessenger;
     const bridge = MethodChannel('app.awavenue.c001apk/macos_glass');
@@ -134,32 +133,63 @@ void main() {
         SystemChannels.platform_views, (_) async => null);
     messenger.setMockMethodCallHandler(bridge, (_) async => null);
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    const bodyKey = ValueKey('scrolling-body');
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    const firstCard = ValueKey('first-feed-card');
+
     for (final width in [400.0, 1100.0]) {
       await tester.binding.setSurfaceSize(Size(width, 800));
       await tester.pumpWidget(MaterialApp(
         home: LiquidTopBarScaffold(
           title: const Text('分类'),
           glassTitle: (_) => const Text('分类'),
-          macGlassTitle: (_, height) => MacGlassBar(
-              width: 240, height: height, inline: true, actions: const []),
+          macGlassToolbar: (_, height) => MacGlassBar(
+            width: 378,
+            height: height,
+            inline: true,
+            actions: [
+              MacGlassAction(label: '动态', selected: true, onPressed: () {}),
+              MacGlassAction(
+                  label: '搜索', symbol: 'magnifyingglass', onPressed: () {}),
+              MacGlassAction(
+                  label: '编辑主页分类',
+                  symbol: 'slider.horizontal.3',
+                  iconOnly: true,
+                  onPressed: () {}),
+            ],
+          ),
           onSearch: () {},
-          body: const SizedBox(key: bodyKey, height: 600, width: 380),
+          body: Builder(
+            builder: (context) => ListView(
+              controller: scroll,
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              children: const [
+                SizedBox(key: firstCard, height: 110),
+                SizedBox(height: 1400),
+              ],
+            ),
+          ),
         ),
       ));
+      scroll.jumpTo(0);
       await tester.pumpAndSettle();
 
-      final search = find.byKey(const ValueKey('glass-search'));
-      final tabs = find.descendant(
-        of: find.byKey(const ValueKey('glass-top-title')),
-        matching: find.byType(AppKitView),
-      );
-      expect(tabs, findsOneWidget);
-      expect(tester.getCenter(tabs).dy, tester.getCenter(search).dy);
-      expect(tester.getRect(find.byKey(bodyKey)).top,
-          greaterThanOrEqualTo(tester.getRect(tabs).bottom));
-      expect(tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-          Colors.transparent);
+      final bar = find.byType(AppKitView).first;
+      final atRest = tester.getRect(bar);
+      expect(atRest.height, 56); // Match the bottom Mac navigation capsule.
+      expect(tester.getRect(find.byType(ListView)).top,
+          lessThanOrEqualTo(atRest.top));
+      expect(tester.getRect(find.byKey(firstCard)).top,
+          greaterThanOrEqualTo(atRest.bottom));
+      scroll.jumpTo(55);
+      await tester.pumpAndSettle();
+
+      final scrolledCard = tester.getRect(find.byKey(firstCard));
+      expect(scrolledCard.top, lessThan(atRest.bottom));
+      expect(scrolledCard.bottom, greaterThan(atRest.top));
+      expect(tester.getRect(bar), atRest);
+      expect(find.byType(AppKitView), findsOneWidget);
+      expect(atRest.center.dx, closeTo(width / 2, 0.5));
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

@@ -74,6 +74,7 @@ class RunnerTests: XCTestCase {
     let tab = try XCTUnwrap(stack.arrangedSubviews[0] as? NSButton)
     let edit = try XCTUnwrap(stack.arrangedSubviews[1] as? NSButton)
     XCTAssertEqual(tab.imagePosition, .noImage)
+    XCTAssertFalse(tab.isBordered)
     XCTAssertEqual(tab.contentTintColor, .controlAccentColor)
     XCTAssertEqual(edit.imagePosition, .imageOnly)
     XCTAssertEqual(edit.toolTip, "编辑主页分类")

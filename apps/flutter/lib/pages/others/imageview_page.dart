@@ -132,6 +132,24 @@ class _ImageViewPageState extends State<ImageViewPage> {
         duration: const Duration(milliseconds: 255), curve: Curves.ease));
   }
 
+  bool get _showPageButtons => switch (Theme.of(context).platform) {
+        TargetPlatform.macOS || TargetPlatform.windows || TargetPlatform.linux =>
+          true,
+        _ => false,
+      };
+
+  Widget _pageButton(int delta, IconData icon, String tooltip) {
+    return IconButton.filled(
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black54,
+        foregroundColor: Colors.white,
+      ),
+      onPressed: () => _changePage(delta),
+      icon: Icon(icon),
+    );
+  }
+
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
     if ((event is! KeyDownEvent && event is! KeyRepeatEvent) ||
         _menuOpen ||
@@ -314,6 +332,18 @@ class _ImageViewPageState extends State<ImageViewPage> {
                         ),
                       ),
                     ),
+                    if (_showPageButtons) ...[
+                      if (_currentPage > 0)
+                        PositionedDirectional(
+                          start: 12,
+                          child: _pageButton(-1, Icons.chevron_left, '上一张'),
+                        ),
+                      if (_currentPage < _imgList.length - 1)
+                        PositionedDirectional(
+                          end: 12,
+                          child: _pageButton(1, Icons.chevron_right, '下一张'),
+                        ),
+                    ],
                   ],
                 ),
         ),

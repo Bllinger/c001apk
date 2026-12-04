@@ -1,4 +1,5 @@
 import Cocoa
+import CFNetwork
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
@@ -19,8 +20,45 @@ class MainFlutterWindow: NSWindow {
     setFrameAutosaveName(autosaveName)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    let proxyChannel = FlutterMethodChannel(
+      name: "app.c001apk/macos_system_proxy",
+      binaryMessenger: flutterViewController.engine.binaryMessenger)
+    proxyChannel.setMethodCallHandler { call, result in
+      guard call.method == "routes", let urls = call.arguments as? [String] else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(Self.systemProxyRoutes(for: urls))
+    }
     let registrar = flutterViewController.registrar(forPlugin: "C001apkMacGlass")
     registrar.register(MacGlassBarFactory(messenger: registrar.messenger), withId: MacGlassBarFactory.viewType)
+  }
+
+  private static func systemProxyRoutes(for urls: [String]) -> [String: String] {
+    guard let settings = CFNetworkCopySystemProxySettings()?.takeRetainedValue() else {
+      return [:]
+    }
+    var routes: [String: String] = [:]
+    for address in urls {
+      guard let url = URL(string: address), let host = url.host,
+        let proxies = CFNetworkCopyProxiesForURL(url as CFURL, settings)
+          .takeRetainedValue() as? [[String: Any]],
+        let proxy = proxies.first,
+        let type = proxy[kCFProxyTypeKey as String] as? String,
+        type == (kCFProxyTypeHTTPS as String) || type == (kCFProxyTypeHTTP as String),
+        let proxyHost = proxy[kCFProxyHostNameKey as String] as? String,
+        !proxyHost.isEmpty,
+        let port = proxy[kCFProxyPortNumberKey as String] as? Int,
+        (1...65535).contains(port)
+      else {
+        continue
+      }
+      // CFNetwork resolves the system bypass list for each URL before returning a proxy.
+      let endpoint = proxyHost.contains(":") && !proxyHost.hasPrefix("[")
+        ? "[\(proxyHost)]" : proxyHost
+      routes[host] = "\(endpoint):\(port)"
+    }
+    return routes
   }
 
   private func installWindowMaterial(around flutter: FlutterViewController) {

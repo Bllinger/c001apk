@@ -82,7 +82,9 @@ void main() async {
   final onboarding = OnboardingState.current = OnboardingState(
       settings: GStorage.settings, filter: AppContentFilter.service!);
   await AppAnnouncements.initialize();
-  HttpOverrides.global = CustomHttpOverrides();
+  HttpOverrides.global = CustomHttpOverrides(
+    macProxyRoutes: Platform.isMacOS ? await _loadMacProxyRoutes() : const {},
+  );
 
   if (Platform.isAndroid || Platform.isIOS) {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -331,9 +333,47 @@ class _C001APKAPPState extends State<C001APKAPP> {
   }
 }
 
+Future<Map<String, String>> _loadMacProxyRoutes() async {
+  const channel = MethodChannel('app.c001apk/macos_system_proxy');
+  try {
+    return await channel.invokeMapMethod<String, String>('routes', [
+          Constants.URL_API_SERVICE,
+          Constants.URL_API2_SERVICE,
+          Constants.URL_ACCOUNT_SERVICE,
+          Constants.URL_COOLAPK,
+        ]) ??
+        const {};
+  } on PlatformException catch (error) {
+    debugPrint('读取 macOS 系统代理失败（${error.code}）');
+    return const {};
+  } on MissingPluginException {
+    return const {};
+  }
+}
+
 class CustomHttpOverrides extends HttpOverrides {
+  CustomHttpOverrides({this.macProxyRoutes = const {}});
+
+  final Map<String, String> macProxyRoutes;
+
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)..userAgent = GStorage.userAgent;
+    final client = super.createHttpClient(context)
+      ..userAgent = GStorage.userAgent;
+    if (macProxyRoutes.isNotEmpty) {
+      client.findProxy = (uri) {
+        final route = macProxyRoutes[uri.host];
+        if (route == null || uri.scheme != 'https' || uri.port != 443) {
+          return HttpClient.findProxyFromEnvironment(uri);
+        }
+        final environment = Platform.environment;
+        return HttpClient.findProxyFromEnvironment(uri, environment: {
+          ...environment,
+          'https_proxy':
+              environment['https_proxy'] ?? environment['HTTPS_PROXY'] ?? route,
+        });
+      };
+    }
+    return client;
   }
 }
